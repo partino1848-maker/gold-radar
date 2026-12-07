@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14110b">
+<title>رادار اونس طلا</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet">
+<style>
+:root{--bg:#14110b;--card:#1f1a10;--line:#3a3020;--ink:#f3ead6;--mute:#a99b7c;--gold:#e8b931;--up:#2fbf71;--down:#e5484d;--flat:#9a917c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 Vazirmatn,Tahoma,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+h1{font-size:19px;margin:0;color:var(--gold)}
+h2{font-size:16px;margin:0 0 10px}
+main{max-width:760px;margin:0 auto;padding:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+button{font:inherit;min-height:44px;border-radius:10px;border:1px solid var(--line);background:#2a2316;color:var(--ink);padding:0 14px;cursor:pointer}
+button.pri{background:var(--gold);color:#1a1405;border:0;font-weight:700}
+button:disabled{opacity:.5}
+.muted{color:var(--mute);font-size:13px}
+.big{font-size:52px;font-weight:800;line-height:1;direction:ltr;unicode-bidi:isolate}
+.up{color:var(--up)}.down{color:var(--down)}.flat{color:var(--flat)}
+.gauge{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:center}
+.gauge svg{width:240px;max-width:100%;height:auto}
+.stat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.stat div{background:#17130b;border-radius:10px;padding:8px;text-align:center}
+.stat b{display:block;font-size:18px;direction:ltr}
+.bar{display:grid;grid-template-columns:9.5em minmax(0,1fr) 3.2em;gap:8px;align-items:center;font-size:13px;margin:5px 0}
+.track{position:relative;height:12px;background:#17130b;border-radius:6px;overflow:hidden}
+.track i{position:absolute;top:0;bottom:0;border-radius:6px}
+.track:after{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--line)}
+.num{direction:ltr;text-align:left;unicode-bidi:isolate}
+.news{border-top:1px solid var(--line);padding:10px 0}
+.news:first-child{border-top:0}
+.news a{color:var(--ink);text-decoration:none;direction:ltr;text-align:left;display:block;font-family:system-ui,sans-serif;font-size:14px}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
+.tag{font-size:11.5px;padding:1px 8px;border-radius:20px;background:#2a2316;color:var(--mute)}
+.tag.up{background:#123222;color:var(--up)}.tag.down{background:#3a1517;color:var(--down)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:8px}
+.tabs button{min-height:36px;font-size:13px;flex:none}
+.tabs button.on{background:var(--gold);color:#1a1405}
+textarea,input{width:100%;font:16px Vazirmatn,Tahoma,sans-serif;background:#17130b;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px}
+textarea{min-height:70px;direction:ltr;text-align:left}
+#chart{width:100%;height:170px;display:block}
+.x{background:none;border:0;color:var(--mute);min-height:30px;padding:0 6px;font-size:12px}
+#log{font-size:12px;color:var(--mute);white-space:pre-wrap}
+details summary{cursor:pointer;min-height:36px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>رادار اونس طلا</h1>
+  <button class="pri" id="refresh">به‌روزرسانی</button>
+</header>
+<main>
+
+<section class="card">
+  <div class="gauge">
+    <svg viewBox="0 0 240 140" aria-hidden="true">
+      <defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#e5484d"/><stop offset=".5" stop-color="#9a917c"/><stop offset="1" stop-color="#2fbf71"/></linearGradient></defs>
+      <path d="M20 120 A100 100 0 0 1 220 120" fill="none" stroke="url(#g)" stroke-width="16" stroke-linecap="round"/>
+      <text x="14" y="138" fill="#a99b7c" font-size="11">-100</text>
+      <text x="206" y="138" fill="#a99b7c" font-size="11">+100</text>
+      <text x="116" y="14" fill="#a99b7c" font-size="11">0</text>
+      <line id="needle" x1="120" y1="120" x2="120" y2="32" stroke="#f3ead6" stroke-width="4" stroke-linecap="round" style="transition:transform .8s;transform-origin:120px 120px"/>
+      <circle cx="120" cy="120" r="8" fill="#e8b931"/>
+    </svg>
+    <div style="text-align:center">
+      <div class="big flat" id="score">—</div>
+      <div id="dir" style="font-size:20px;font-weight:700;margin-top:6px">هنوز داده‌ای نیست</div>
+      <div class="muted" id="sub">دکمه به‌روزرسانی را بزنید</div>
+    </div>
+  </div>
+  <div class="stat">
+    <div><span class="muted">قدرت</span><b id="str">—</b></div>
+    <div><span class="muted">اثر اخبار امروز</span><b id="tod">—</b></div>
+    <div><span class="muted">اثر انتقالی روزهای قبل</span><b id="car">—</b></div>
+  </div>
+  <div class="row" style="justify-content:space-between;margin-top:10px">
+    <span class="muted" id="price">قیمت اونس: —</span>
+    <span class="muted" id="upd"></span>
+  </div>
+</section>
+
+<section class="card">
+  <h2>خلاصه تحلیل امروز</h2>
+  <div id="summary" class="muted">پس از دریافت اخبار، مهم‌ترین عوامل صعودی و نزولی اینجا نمایش داده می‌شود.</div>
+</section>
+
+<section class="card">
+  <h2>وزن هر عامل در امتیاز فعلی</h2>
+  <div id="cats" class="muted">—</div>
+</section>
+
+<section class="card">
+  <h2>روند امتیاز ۳۰ روز اخیر</h2>
+  <svg id="chart"></svg>
+</section>
+
+<section class="card">
+  <h2>اخبار تحلیل‌شده</h2>
+  <div class="tabs" id="tabs">
+    <button data-f="all" class="on">همه</button>
+    <button data-f="up">صعودی</button>
+    <button data-f="down">نزولی</button>
+    <button data-f="today">امروز</button>
+    <button data-f="carry">بلندمدت فعال</button>
+  </div>
+  <div id="list" class="muted">خبری نیست.</div>
+</section>
+
+<section class="card">
+  <h2>تحلیل یک خبر دلخواه</h2>
+  <p class="muted" style="margin-top:0">تیتر انگلیسی خبر را وارد کنید تا امتیاز بگیرد و به محاسبه اضافه شود.</p>
+  <textarea id="manual" placeholder="e.g. Fed signals rate cuts as inflation cools"></textarea>
+  <div class="row" style="margin-top:8px"><button id="addManual">تحلیل و افزودن</button><span id="manualRes" class="muted"></span></div>
+</section>
+
+<section class="card">
+  <details>
+    <summary>تنظیمات و وضعیت اتصال</summary>
+    <p class="muted">اگر اخبار دریافت نشد (مثلاً به‌خاطر فیلترینگ)، VPN را روشن کنید یا آدرس پراکسی شخصی خود را وارد کنید. آدرس خبر به انتهای آن اضافه می‌شود.</p>
+    <input id="proxy" placeholder="https://your-proxy.example/?url=" dir="ltr">
+    <div class="row" style="margin-top:8px">
+      <button id="saveProxy">ذخیره پراکسی</button>
+      <button id="clear">پاک‌کردن همه داده‌ها</button>
+    </div>
+    <div id="log" style="margin-top:10px"></div>
+  </details>
+  <p class="muted">این ابزار با تحلیل قاعده‌محور کلیدواژه‌ها کار می‌کند و پیشنهاد سرمایه‌گذاری نیست.</p>
+</section>
+</main>
+
+<script>
+{
+/* ================= موتور امتیازدهی ================= */
+// dir: +1 صعودی برای طلا، -1 نزولی | w: اهمیت ۱ تا ۱۰ | hl: نیمه‌عمر اثر به ساعت
+const CAT={mom:'مومنتوم قیمت طلا',fed:'سیاست پولی فدرال رزرو',infl:'تورم',jobs:'بازار کار آمریکا',usd:'دلار آمریکا',yld:'بازده اوراق قرضه',geo:'ژئوپلیتیک و جنگ',trade:'تعرفه و تحریم',cb:'خرید بانک‌های مرکزی',etf:'جریان صندوق‌های ETF',risk:'ریسک و بحران بازار',fiscal:'بدهی و بحران مالی آمریکا',demand:'تقاضای فیزیکی (چین/هند)',analyst:'پیش‌بینی بانک‌های بزرگ'};
+const R=[
+ ['mom',1,6,10,'افزایش قیمت طلا',/\b(gold|bullion|xau)\b[^.]{0,40}\b(rises?|rose|jumps?|surges?|soars?|climbs?|gains?|rall(y|ies)|advances?|higher|up \d)/],
+ ['mom',1,7,16,'رکورد جدید طلا',/\b(gold|bullion)\b[^.]{0,50}(record high|all-time high|fresh record|new record|hits? record)/],
+ ['mom',-1,6,10,'کاهش قیمت طلا',/\b(gold|bullion|xau)\b[^.]{0,40}\b(falls?|fell|drops?|slips?|slumps?|tumbles?|declines?|retreats?|loses?|plunges?|sinks?|lower|eases?|down \d)/],
+ ['mom',-1,5,8,'سیو سود',/profit[- ]taking/],
+ ['fed',1,8,96,'کاهش نرخ بهره / سیاست انبساطی',/(rate cuts?|cut(s|ting)? (interest )?rates|dovish|monetary easing|lower(ing)? (interest )?rates|pause[sd]? (rate )?hikes)/],
+ ['fed',-1,8,96,'افزایش نرخ بهره / سیاست انقباضی',/(rate hikes?|rais(e|es|ing) (interest )?rates|hawkish|tightening|higher for longer)/],
+ ['fed',-1,9,96,'کم‌رنگ شدن انتظار کاهش نرخ',/((cut|easing) (bets|hopes|expectations|odds)[^.]{0,25}(fade|dim|recede|pared|scaled back|wane|cool|trimmed))|(rules? out[^.]{0,20}cuts?)|(no (rate )?cuts?)|(delay(s|ed|ing)?[^.]{0,20}cuts?)/],
+ ['fed',1,9,96,'افزایش انتظار کاهش نرخ',/((cut|easing) (bets|hopes|expectations|odds)[^.]{0,25}(rise|grow|build|jump|increase|firm))|(signals?[^.]{0,20}cuts?)/],
+ ['infl',-1,4,30,'تورم داغ‌تر از انتظار (فشار انقباضی)',/(inflation|cpi|pce|consumer prices)[^.]{0,40}(hotter|higher than expected|accelerat|jumps?|surges?|sticky|beats?|above (forecast|expectations))|(hot|hotter|sticky)[^.]{0,15}(inflation|cpi|pce)/],
+ ['infl',1,5,30,'کاهش تورم',/(inflation|cpi|pce|consumer prices)[^.]{0,40}(cool|slow|eases?|lower than expected|softer|declines?|falls?|below (forecast|expectations))|(cool|cooler|soft|softer)[^.]{0,15}(inflation|cpi|pce)/],
+ ['jobs',-1,5,30,'بازار کار قوی',/(payrolls|jobs (report|data|growth)|employment|hiring)[^.]{0,40}(beats?|surges?|strong|robust|jumps?|better than expected|blowout)|jobless claims (fall|drop|decline)|(strong|robust|solid|blowout)[^.]{0,15}(jobs|payrolls|hiring|labou?r)/],
+ ['jobs',1,5,30,'بازار کار ضعیف',/(payrolls|jobs (report|data|growth)|employment|hiring|labou?r market)[^.]{0,40}(miss|weak|slow|cool|disappoint|worse than expected|soft)|(weak|soft|disappointing)[^.]{0,15}(jobs|payrolls|hiring|labou?r)|unemployment (rate )?(rises?|jumps?|climbs?|hits)|jobless claims (rise|jump|climb)|layoffs/],
+ ['usd',-1,6,24,'تقویت دلار',/(dollar|greenback|dxy|dollar index)[^.]{0,30}\b(rises?|gains?|strengthens?|firms?|jumps?|rall(y|ies)|climbs?|strong|highs?)\b/],
+ ['usd',1,6,24,'تضعیف دلار',/(dollar|greenback|dxy|dollar index)[^.]{0,30}\b(falls?|weak|weakens?|slips?|drops?|declines?|slumps?|lows?|eases?|sell-?off)\b/],
+ ['yld',-1,5,24,'افزایش بازده اوراق',/(yields?|treasur(y|ies))[^.]{0,30}\b(rises?|climbs?|jumps?|surges?|spikes?|higher|highs?)\b/],
+ ['yld',1,5,24,'کاهش بازده اوراق',/(yields?|treasur(y|ies))[^.]{0,30}\b(falls?|drops?|declines?|slips?|lower|eases?|lows?)\b/],
+ ['geo',1,7,120,'تنش نظامی / جنگ',/\b(war|invasion|invades?|missiles?|airstrikes?|air strikes?|attacks?|bombing|drone strikes?|military escalation|nuclear threat|mobiliz)/],
+ ['geo',1,9,168,'تشدید تنش در مناطق حساس',/(iran|israel|russia|ukraine|taiwan|north korea|middle east|houthi|red sea|strait of hormuz|venezuela|china)[^.]{0,60}(attack|strike|missile|war|tension|escalat|clash|invad|blockade|retaliat)/],
+ ['geo',-1,8,72,'آتش‌بس / کاهش تنش',/(ceasefire|cease-fire|peace (deal|talks|agreement|plan)|truce|de-?escalat|tensions? ease|hostages? released)/],
+ ['trade',1,3,72,'تحریم',/sanction/],
+ ['trade',1,5,96,'جنگ تجاری / تعرفه',/(tariffs?|trade war|trade tensions|export (ban|controls))/],
+ ['trade',-1,6,72,'توافق تجاری / لغو تعرفه',/(trade (deal|agreement|truce)|tariffs? (cut|lifted|removed|paused|suspended|delayed)|tariff (relief|exemption))/],
+ ['cb',1,8,336,'خرید طلا توسط بانک‌های مرکزی',/(central banks?|pboc|people's bank of china|reserve bank|national bank|cbrt)[^.]{0,60}(buy|bought|purchas|add|accumulat|increas)[^.]{0,30}gold|gold (reserves|holdings)[^.]{0,30}(rise|rose|increase|record)|central bank gold (buying|demand|purchases)/],
+ ['cb',-1,6,240,'فروش طلا توسط بانک‌های مرکزی',/(central banks?)[^.]{0,40}(sell|sold|sales|cut)[^.]{0,30}gold/],
+ ['etf',1,5,72,'ورود سرمایه به ETFهای طلا',/(etfs?|spdr|gld)[^.]{0,40}(inflows?|holdings (rise|rose|increase|climb))/],
+ ['etf',-1,5,72,'خروج سرمایه از ETFهای طلا',/(etfs?|spdr|gld)[^.]{0,40}(outflows?|holdings (fall|fell|decline|drop))/],
+ ['risk',1,6,72,'فرار از ریسک / تقاضای پناهگاه امن',/(recession|stocks? (plunge|tumble|crash|sell-?off|rout|slump)|market (crash|turmoil|sell-?off|rout)|safe[- ]haven|risk aversion|risk-off|bank(ing)? (crisis|collapse|failure|run)|credit crunch|default)/],
+ ['risk',-1,3,24,'ریسک‌پذیری بالا در بازار سهام',/(stocks? (rally|surge|soar|hit record)|risk appetite|risk-on|wall street (rallies|record))/],
+ ['fiscal',1,5,168,'نگرانی بدهی / تعطیلی دولت آمریکا',/(debt ceiling|government shutdown|fiscal (deficit|crisis)|credit (rating )?downgrade|fed independence|debt crisis)/],
+ ['demand',1,4,168,'تقاضای قوی چین/هند',/(china|chinese|india|indian)[^.]{0,40}(gold )?(demand|imports?|buying)[^.]{0,25}(rise|jump|surge|strong|record|increase)/],
+ ['demand',-1,4,168,'تقاضای ضعیف چین/هند',/(china|chinese|india|indian)[^.]{0,40}(gold )?(demand|imports?|buying)[^.]{0,25}(fall|drop|weak|slump|decline)/],
+ ['analyst',1,4,120,'افزایش پیش‌بینی قیمت طلا',/(raise[sd]?|lifts?|boosts?|hikes?|ups?)[^.]{0,30}gold (price )?(forecast|target|outlook)|gold (forecast|target)[^.]{0,20}(raised|lifted)/],
+ ['analyst',-1,4,120,'کاهش پیش‌بینی قیمت طلا',/(cuts?|lowers?|trims?)[^.]{0,30}gold (price )?(forecast|target|outlook)/]
+];
+const TOP=/(reuters|bloomberg|wall street journal|wsj|financial times|cnbc|kitco|world gold council|marketwatch|ap news|associated press)/i;
+
+function analyze(text,src){
+  const t=' '+text.toLowerCase().replace(/[’']/g,"'")+' ';
+  const best={};
+  for(const [c,dir,w,hl,label,re] of R){
+    if(re.test(t)&&(!best[c]||w>best[c].w)) best[c]={c,dir,w,hl,label};
+  }
+  const cats=Object.values(best);
+  const cred=TOP.test(src||'')?1.25:1;
+  return {cats,cred};
+}
+
+/* ================= ذخیره‌سازی ================= */
+const KEY='goldRadar.v1';
+let DB={items:{},hist:{},proxy:'',okProxy:0};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s)DB=Object.assign(DB,s)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}};
+const norm=s=>s.toLowerCase().replace(/[^a-z0-9 ]/g,'').replace(/\s+/g,' ').trim().slice(0,70);
+const hash=s=>{let h=5381;for(const ch of s)h=(h*33^ch.charCodeAt(0))>>>0;return h.toString(36)};
+const dayKey=d=>{d=new Date(d);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const midnight=()=>{const d=new Date();d.setHours(0,0,0,0);return d.getTime()};
+
+function addItem(title,link,ts,src,desc,manual){
+  if(!title)return null;
+  const id=hash(norm(title));
+  if(DB.items[id])return DB.items[id];
+  const a=analyze(title+' . '+(desc||''),src);
+  if(!a.cats.length)return null;
+  const it={id,title,link:link||'',ts:Math.min(ts||Date.now(),Date.now()),src:src||'',cats:a.cats,cred:a.cred,manual:!!manual};
+  DB.items[id]=it;return it;
+}
+function prune(){
+  const lim=Date.now()-21*864e5;
+  for(const id in DB.items)if(DB.items[id].ts<lim)delete DB.items[id];
+  const keys=Object.keys(DB.hist).sort();while(keys.length>90)delete DB.hist[keys.shift()];
+}
+
+/* ================= محاسبه امتیاز ================= */
+function impact(it,now){
+  const age=Math.max(0,(now-it.ts)/36e5);let v=0;
+  for(const c of it.cats)v+=c.dir*c.w*it.cred*Math.pow(.5,age/c.hl);
+  return v;
+}
+function compute(){
+  const now=Date.now(),m=midnight();let S=0,A=0,tod=0,car=0;const byCat={};
+  for(const it of Object.values(DB.items)){
+    if(it.off)continue;
+    const age=Math.max(0,(now-it.ts)/36e5);
+    for(const c of it.cats){
+      const v=c.dir*c.w*it.cred*Math.pow(.5,age/c.hl);
+      if(Math.abs(v)<.05)continue;
+      S+=v;A+=Math.abs(v);byCat[c.c]=(byCat[c.c]||0)+v;
+      if(it.ts>=m)tod+=v;else car+=v;
+    }
+  }
+  const score=A?100*(S/A)*(1-Math.exp(-A/30)):0;
+  return {score:Math.max(-100,Math.min(100,score)),S,A,tod,car,byCat};
+}
+
+/* ================= دریافت اخبار ================= */
+const G=q=>'https://news.google.com/rss/search?q='+encodeURIComponent(q+' when:2d')+'&hl=en-US&gl=US&ceid=US:en';
+const FEEDS=[
+ ['اخبار طلا',G('gold price')],
+ ['اونس و بولیون',G('gold OR bullion OR XAU ounce')],
+ ['فدرال رزرو',G('Federal Reserve rates Powell')],
+ ['تورم و اشتغال',G('US inflation CPI OR payrolls OR jobs report')],
+ ['دلار و اوراق',G('dollar index OR Treasury yields')],
+ ['ژئوپلیتیک',G('war OR missile OR attack OR ceasefire geopolitical')],
+ ['تعرفه و تحریم',G('tariffs OR sanctions OR trade war')],
+ ['بانک‌های مرکزی',G('central bank gold buying OR gold ETF')],
+ ['FXStreet','https://www.fxstreet.com/rss/news'],
+ ['Investing','https://www.investing.com/rss/news_11.rss']
+];
+const PROX=[
+ u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u),
+ u=>'https://corsproxy.io/?url='+encodeURIComponent(u),
+ u=>'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(u)
+];
+const logEl=document.getElementById('log');
+const log=s=>{logEl.textContent=(new Date().toLocaleTimeString('fa-IR')+' — '+s+'\n'+logEl.textContent).slice(0,3000)};
+
+async function get(url,ms){
+  const ac=new AbortController();const t=setTimeout(()=>ac.abort(),ms||12000);
+  try{const r=await fetch(url,{signal:ac.signal,cache:'no-store'});if(!r.ok)throw new Error(r.status);return await r.text()}
+  finally{clearTimeout(t)}
+}
+function proxList(){
+  const L=PROX.slice();
+  const k=DB.okProxy||0;if(k>0&&k<L.length)L.unshift(L.splice(k,1)[0]);
+  if(DB.proxy)L.unshift(u=>DB.proxy+encodeURIComponent(u));
+  return L;
+}
+async function fetchFeed(name,url){
+  for(const p of proxList()){
+    try{
+      const txt=await get(p(url));
+      if(/<(item|entry)[\s>]/.test(txt)){const i=PROX.indexOf(p);if(i>=0)DB.okProxy=i;return parseXML(txt,name)}
+    }catch(e){}
+  }
+  try{
+    const j=JSON.parse(await get('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(url)));
+    if(j.items)return j.items.map(x=>({title:x.title,link:x.link,ts:Date.parse((x.pubDate||'').replace(' ','T')+'Z')||Date.now(),src:name,desc:x.description}));
+  }catch(e){}
+  throw new Error('fail');
+}
+function parseXML(txt,name){
+  const d=new DOMParser().parseFromString(txt,'text/xml');
+  return [...d.querySelectorAll('item,entry')].slice(0,40).map(n=>{
+    const q=s=>n.querySelector(s)?.textContent?.trim()||'';
+    let title=q('title'),src=q('source')||name;
+    const m=title.match(/^(.*) - ([^-]{2,40})$/);if(m){title=m[1];src=m[2]}
+    const ln=n.querySelector('link');
+    const link=ln?(ln.getAttribute('href')||ln.textContent.trim()):'';
+    const ts=Date.parse(q('pubDate')||q('published')||q('updated'))||Date.now();
+    const desc=q('description').replace(/<[^>]+>/g,' ').slice(0,400);
+    return {title,link,ts,src,desc};
+  });
+}
+async function fetchPrice(){
+  const u='https://api.gold-api.com/price/XAU';
+  for(const f of [x=>x,PROX[0],PROX[1]]){
+    try{const j=JSON.parse(await get(f(u),8000));if(j.price){DB.price={p:j.price,t:Date.now()};return}}catch(e){}
+  }
+}
+
+const btn=document.getElementById('refresh');
+async function refresh(){
+  btn.disabled=true;btn.textContent='در حال دریافت…';
+  let ok=0,added=0;
+  const res=await Promise.allSettled(FEEDS.map(([n,u])=>fetchFeed(n,u)));
+  res.forEach((r,i)=>{
+    if(r.status==='fulfilled'){ok++;for(const x of r.value)if(!DB.items[hash(norm(x.title||''))]&&addItem(x.title,x.link,x.ts,x.src,x.desc))added++}
+    else log('منبع «'+FEEDS[i][0]+'» در دسترس نبود');
+  });
+  await fetchPrice();
+  log(ok+' منبع از '+FEEDS.length+' دریافت شد، '+added+' خبر مرتبط جدید');
+  if(!ok)log('هیچ منبعی وصل نشد: VPN یا پراکسی شخصی را بررسی کنید');
+  DB.last=Date.now();prune();
+  DB.hist[dayKey(Date.now())]=Math.round(compute().score);
+  save();render();
+  btn.disabled=false;btn.textContent='به‌روزرسانی';
+}
+
+/* ================= نمایش ================= */
+const fa=(n,s)=>(s&&n>0?'+':'')+Math.round(n).toLocaleString('fa-IR');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cls=v=>v>=1?'up':v<=-1?'down':'flat';
+const ago=ts=>{const h=(Date.now()-ts)/36e5;return h<1?Math.max(1,Math.round(h*60)).toLocaleString('fa-IR')+' دقیقه پیش':h<48?Math.round(h).toLocaleString('fa-IR')+' ساعت پیش':Math.round(h/24).toLocaleString('fa-IR')+' روز پیش'};
+let filter='all';
+
+function render(){
+  const r=compute(),s=r.score;
+  const sc=document.getElementById('score');sc.textContent=fa(s,1);sc.className='big '+(s>=15?'up':s<=-15?'down':'flat');
+  const dir=s>=40?'صعودی قوی':s>=15?'صعودی':s>-15?'خنثی / بدون جهت روشن':s>-40?'نزولی':'نزولی قوی';
+  document.getElementById('dir').textContent='جهت امروز: '+dir;
+  document.getElementById('dir').className=s>=15?'up':s<=-15?'down':'flat';
+  const n=Object.values(DB.items).filter(i=>!i.off).length;
+  document.getElementById('sub').textContent=n?('بر پایه '+n.toLocaleString('fa-IR')+' خبر مرتبط (۲۱ روز اخیر، با کاهش وزن تدریجی)'):'دکمه به‌روزرسانی را بزنید';
+  document.getElementById('needle').style.transform='rotate('+(s*0.9)+'deg)';
+  document.getElementById('str').textContent=Math.round(Math.abs(s)).toLocaleString('fa-IR')+'٪';
+  const t=document.getElementById('tod'),c=document.getElementById('car');
+  t.textContent=fa(r.tod,1);t.className=cls(r.tod);c.textContent=fa(r.car,1);c.className=cls(r.car);
+  document.getElementById('upd').textContent=DB.last?'آخرین بروزرسانی: '+ago(DB.last):'';
+  document.getElementById('price').textContent='قیمت اونس: '+(DB.price?'$'+DB.price.p.toLocaleString('en-US',{maximumFractionDigits:2}):'—');
+
+  // عوامل
+  const cats=Object.entries(r.byCat).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));
+  const mx=Math.max(1,...cats.map(x=>Math.abs(x[1])));
+  document.getElementById('cats').innerHTML=cats.length?cats.map(([k,v])=>{
+    const w=Math.abs(v)/mx*50;
+    return '<div class="bar"><span>'+esc(CAT[k])+'</span><div class="track"><i style="'+(v>=0?'left:50%':'right:50%')+';width:'+w+'%;background:var(--'+(v>=0?'up':'down')+')"></i></div><span class="num '+cls(v)+'">'+fa(v,1)+'</span></div>'}).join('')
+    +'<p class="muted" style="margin:8px 0 0">سبز = فشار صعودی روی طلا، قرمز = فشار نزولی</p>':'—';
+
+  // خلاصه
+  const now=Date.now();
+  const arr=Object.values(DB.items).filter(i=>!i.off).map(i=>({i,v:impact(i,now)}));
+  const ups=arr.filter(x=>x.v>0).sort((a,b)=>b.v-a.v).slice(0,3),dns=arr.filter(x=>x.v<0).sort((a,b)=>a.v-b.v).slice(0,3);
+  const line=x=>'<li><span class="'+cls(x.v)+'">'+fa(x.v,1)+'</span> — '+esc(x.i.cats.map(c=>c.label).join('، '))+'</li>';
+  document.getElementById('summary').innerHTML=arr.length?
+    '<p style="margin:0 0 6px;color:var(--ink)">بازار امروز از نظر اخبار <b class="'+(s>=15?'up':s<=-15?'down':'flat')+'">'+dir+'</b> با قدرت '+Math.round(Math.abs(s)).toLocaleString('fa-IR')+' از ۱۰۰ است. '
+    +(Math.abs(r.car)>Math.abs(r.tod)?'بخش بزرگ‌تر این اثر از اخبار مهم روزهای قبل منتقل شده است.':'بیشتر اثر از اخبار امروز است.')+'</p>'
+    +(ups.length?'<b class="up">قوی‌ترین عوامل صعودی:</b><ul style="margin:4px 0">'+ups.map(line).join('')+'</ul>':'')
+    +(dns.length?'<b class="down">قوی‌ترین عوامل نزولی:</b><ul style="margin:4px 0">'+dns.map(line).join('')+'</ul>':''):'هنوز خبری تحلیل نشده است.';
+
+  // فهرست اخبار
+  const m=midnight();
+  let L=Object.values(DB.items).map(i=>({i,v:impact(i,now)}));
+  if(filter==='up')L=L.filter(x=>x.v>0);if(filter==='down')L=L.filter(x=>x.v<0);
+  if(filter==='today')L=L.filter(x=>x.i.ts>=m);
+  if(filter==='carry')L=L.filter(x=>x.i.ts<m&&Math.abs(x.v)>=1);
+  L.sort((a,b)=>Math.abs(b.v)-Math.abs(a.v));
+  document.getElementById('list').innerHTML=L.length?L.slice(0,80).map(({i,v})=>{
+    const init=i.cats.reduce((a,c)=>a+c.dir*c.w*i.cred,0);
+    const left=init?Math.round(Math.abs(v/init)*100):0;
+    const imp=Math.abs(init)>=8?'اهمیت بالا':Math.abs(init)>=5?'اهمیت متوسط':'اهمیت کم';
+    const link=/^https:\/\//.test(i.link)?i.link:'';
+    return '<div class="news" style="'+(i.off?'opacity:.4':'')+'">'
+     +(link?'<a href="'+esc(link)+'" target="_blank" rel="noopener">'+esc(i.title)+'</a>':'<a>'+esc(i.title)+'</a>')
+     +'<div class="tags"><span class="tag '+cls(v)+'">اثر فعلی '+fa(v,1)+'</span><span class="tag">'+imp+'</span><span class="tag">'+left.toLocaleString('fa-IR')+'٪ اثر باقی‌مانده</span>'
+     +i.cats.map(c=>'<span class="tag '+(c.dir>0?'up':'down')+'">'+esc(c.label)+'</span>').join('')
+     +'</div><div class="row" style="justify-content:space-between"><span class="muted">'+esc(i.src)+' · '+ago(i.ts)+'</span><button class="x" data-off="'+i.id+'">'+(i.off?'محاسبه شود':'نامرتبط است')+'</button></div></div>'}).join(''):'خبری در این دسته نیست.';
+  drawChart();
+}
+
+const svg=document.getElementById('chart');
+function drawChart(){
+  const W=svg.clientWidth||300,H=svg.clientHeight||170,P=24;
+  const days=[];for(let k=29;k>=0;k--){const d=new Date();d.setDate(d.getDate()-k);days.push(dayKey(d))}
+  const pts=days.map((d,i)=>[P+i*(W-2*P)/29,DB.hist[d]]).filter(p=>p[1]!=null);
+  const y=v=>H/2-v/100*(H/2-14);
+  let h='<line x1="'+P+'" x2="'+(W-P)+'" y1="'+y(0)+'" y2="'+y(0)+'" stroke="#3a3020"/>'
+   +'<text x="'+(W-4)+'" y="'+(y(100)+4)+'" fill="#a99b7c" font-size="10" text-anchor="end">+100</text>'
+   +'<text x="'+(W-4)+'" y="'+(y(-100)+4)+'" fill="#a99b7c" font-size="10" text-anchor="end">-100</text>';
+  if(pts.length>1)h+='<polyline fill="none" stroke="#e8b931" stroke-width="2.5" points="'+pts.map(p=>p[0].toFixed(1)+','+y(p[1]).toFixed(1)).join(' ')+'"/>';
+  h+=pts.map(p=>'<circle cx="'+p[0].toFixed(1)+'" cy="'+y(p[1]).toFixed(1)+'" r="3.5" fill="'+(p[1]>=15?'#2fbf71':p[1]<=-15?'#e5484d':'#9a917c')+'"/>').join('');
+  if(!pts.length)h+='<text x="'+W/2+'" y="'+(H/2-8)+'" fill="#a99b7c" font-size="13" text-anchor="middle">با هر روز استفاده، نمودار کامل‌تر می‌شود</text>';
+  svg.innerHTML=h;
+}
+const ro=new ResizeObserver(drawChart);ro.observe(svg);
+
+document.getElementById('tabs').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;filter=b.dataset.f;
+  for(const x of document.querySelectorAll('#tabs button'))x.classList.toggle('on',x===b);render();
+});
+document.getElementById('list').addEventListener('click',e=>{
+  const id=e.target.dataset?.off;if(!id)return;DB.items[id].off=!DB.items[id].off;
+  DB.hist[dayKey(Date.now())]=Math.round(compute().score);save();render();
+});
+document.getElementById('addManual').addEventListener('click',()=>{
+  const v=document.getElementById('manual').value.trim(),out=document.getElementById('manualRes');
+  if(!v)return;
+  const a=analyze(v,'');
+  if(!a.cats.length){out.textContent='در این تیتر عامل شناخته‌شده‌ای برای طلا پیدا نشد.';return}
+  const it=addItem(v,'',Date.now(),'ورود دستی','',true);
+  const sc=a.cats.reduce((s,c)=>s+c.dir*c.w,0);
+  out.innerHTML='امتیاز خبر: <b class="'+cls(sc)+'">'+fa(sc,1)+'</b> ('+esc(a.cats.map(c=>c.label).join('، '))+')';
+  document.getElementById('manual').value='';
+  DB.hist[dayKey(Date.now())]=Math.round(compute().score);save();render();
+});
+const px=document.getElementById('proxy');px.value=DB.proxy||'';
+document.getElementById('saveProxy').addEventListener('click',()=>{DB.proxy=px.value.trim();save();log('پراکسی ذخیره شد')});
+let sure=false;
+document.getElementById('clear').addEventListener('click',e=>{
+  if(!sure){sure=true;e.target.textContent='برای تأیید دوباره بزنید';return}
+  DB={items:{},hist:{},proxy:DB.proxy,okProxy:0};save();sure=false;e.target.textContent='پاک‌کردن همه داده‌ها';render();
+});
+btn.addEventListener('click',refresh);
+
+render();
+if(!DB.last||Date.now()-DB.last>20*6e4)refresh();
+setInterval(()=>{if(!document.hidden&&Date.now()-(DB.last||0)>30*6e4)refresh()},6e4);
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
