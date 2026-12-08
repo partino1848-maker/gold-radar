@@ -59,7 +59,7 @@ details summary{cursor:pointer;min-height:36px}
 </head>
 <body>
 <header>
-  <h1>رادار اونس طلا<small>نسخه ۳</small></h1>
+  <h1>رادار اونس طلا<small>نسخه ۴</small></h1>
   <button class="pri" id="refresh">به‌روزرسانی</button>
 </header>
 <main>
@@ -86,7 +86,6 @@ details summary{cursor:pointer;min-height:36px}
     <div><span class="muted">دید هفتگی</span><b id="wk">—</b></div>
     <div><span class="muted">امتیاز اخبار</span><b id="nws">—</b></div>
     <div><span class="muted">فشار داده‌های بازار</span><b id="mkt">—</b></div>
-    <div><span class="muted">امتیاز تکنیکال</span><b id="tec">—</b></div>
     <div><span class="muted">اثر اخبار امروز</span><b id="tod">—</b></div>
     <div><span class="muted">اثر انتقالی روزهای قبل</span><b id="car">—</b></div>
     <div><span class="muted">دقت ثبت‌شده</span><b id="acc">—</b></div>
@@ -105,7 +104,7 @@ details summary{cursor:pointer;min-height:36px}
 </section>
 
 <section class="card">
-  <h2>داده‌های عددی بازار و تکنیکال</h2>
+  <h2>داده‌های عددی بازار</h2>
   <div id="market" class="muted">—</div>
   <p class="muted" style="margin:8px 0 0">بالا رفتن دلار و بازده اوراق (به‌ویژه بازده واقعی) معمولاً برای طلا منفی است؛ بالا رفتن شاخص ترس (VIX) و افزایش خرید سفته‌بازان معمولاً مثبت است.</p>
 </section>
@@ -205,6 +204,7 @@ const SANIT=/\b(trade|price|tariff|currency|bidding|talent|culture|turf|ratings|
 const NEG=/\b(not|no|never|without|unlikely|won't|wont|doesn't|didn't|don't|isn't|aren't|fails? to|failed to|denies|denied|rejects?)\b[^.]{0,22}$/;
 const HEDGE=/\b(may|might|could|would|if|whether|possible|possibly|eyes|weighs|mulls|considers|threatens?|warns?|risk of|fears? of|seen as)\b/;
 const PRICED=/\b(as expected|in line with (expectations|forecasts)|priced in|widely expected)\b/;
+const TA=/(price (prediction|forecast)|technical analysis|technical outlook|\bchart\b|elliott|fibonacci|\bsupport\b|\bresistance\b|\b(xau\/usd|gold) (price )?(forecast|analysis|outlook)\b|weekly forecast|\bwave\b|\bbullish (pattern|flag)|bearish (pattern|flag)|moving average|\brsi\b|\bmacd\b|breakout|key levels?)/i;
 const TOP=/(reuters|bloomberg|wall street journal|wsj|financial times|cnbc|kitco|world gold council|marketwatch|ap news|associated press)/i;
 
 function analyze(text,src){
@@ -241,6 +241,7 @@ function addItem(title,link,ts,src,desc,manual){
   const id=hash(norm(title).slice(0,80));
   if(DB.items[id])return 'dup';
   ts=Math.min(ts||Date.now(),Date.now());
+  if(TA.test(title))return null; // مقالات تحلیل تکنیکال و پیش‌بینی قیمت حساب نمی‌شوند
   const a=analyze(title+' . '+(desc||''),src);
   if(!a.cats.length)return null;
   const tk=toks(title);
@@ -288,30 +289,19 @@ function marketScore(){
   if(m.cot!=null)p.push(clamp(m.cot/25000)*.5);
   return p.length?100*p.reduce((a,b)=>a+b,0)/p.length:null;
 }
-function techScore(){
-  const c=DB.gc;if(!c||c.length<55)return null;
-  const p=c[c.length-1],avg=n=>c.slice(-n).reduce((a,b)=>a+b,0)/n;
-  const s20=avg(20),s50=avg(50);
-  let g=0,l=0;for(let i=c.length-14;i<c.length;i++){const d=c[i]-c[i-1];if(d>0)g+=d;else l-=d}
-  const rsi=l?100-100/(1+g/l):100;
-  const mom=p/c[c.length-6]-1;
-  let t=.35*clamp((p/s20-1)/.02)+.3*clamp((p/s50-1)/.04)+.2*clamp(mom/.02)+.15*clamp((rsi-50)/20);
-  if(rsi>78)t-=.25;if(rsi<22)t+=.25; // اشباع خرید/فروش: احتمال برگشت
-  return {score:100*clamp(t),rsi,s20,s50,p};
-}
 // وزن پایه اجزا؛ پس از ۱۰ روز داده بر اساس دقت واقعی هر جزء خودکار تنظیم می‌شود
-const W0={n:.5,m:.3,t:.2};
+const W0={n:.6,m:.4};
 function hitRate(key){
   if(!DB.ret)return null;let n=0,h=0;const today=dayKey(Date.now());
   for(const [d,o] of Object.entries(DB.comp||{})){
-    const v=o[key];if(v==null||Math.abs(v)<15||DB.ret[d]==null||d===today)continue;
+    const v=o[key];if(o.h==null||o.h>=11||v==null||Math.abs(v)<15||DB.ret[d]==null||d===today)continue;
     n++;if(Math.sign(v)===Math.sign(DB.ret[d]))h++;
   }
   return {n,h};
 }
 function weights(){
   const W={...W0};let tot=0;
-  for(const k of ['n','m','t']){const r=hitRate(k);if(r&&r.n>=10)W[k]=W0[k]*Math.max(.3,Math.min(2,1+(r.h/r.n-.5)*4));tot+=W[k]}
+  for(const k of ['n','m']){const r=hitRate(k);if(r&&r.n>=10)W[k]=W0[k]*Math.max(.3,Math.min(2,1+(r.h/r.n-.5)*4));tot+=W[k]}
   for(const k in W)W[k]/=tot;return W;
 }
 function compute(){
@@ -327,8 +317,8 @@ function compute(){
     }
   }
   const news=A?100*(S/A)*(1-Math.exp(-A/30)):0;
-  const mk=marketScore(),tc=techScore(),tk=tc?tc.score:null,W=weights();
-  let sw=0,sv=0;for(const [k,v] of [['n',A?news:null],['m',mk],['t',tk]])if(v!=null){sw+=W[k];sv+=W[k]*v}
+  const mk=marketScore(),W=weights();
+  let sw=0,sv=0;for(const [k,v] of [['n',A?news:null],['m',mk]])if(v!=null){sw+=W[k];sv+=W[k]*v}
   const score=sw?sv/sw:0;
   // دید هفتگی: فقط عوامل ساختاری و روندهای کندتر
   let LS=0,LA=0;
@@ -336,9 +326,9 @@ function compute(){
     for(const c of it.cats){if(c.hl<96)continue;const v=c.dir*c.w*it.cred*cov(it)*Math.pow(.5,age/c.hl);LS+=v;LA+=Math.abs(v)}}
   const lp=[];if(LA)lp.push(100*(LS/LA)*(1-Math.exp(-LA/30)));
   if(DB.mkt&&DB.mkt.real!=null)lp.push(-100*clamp(DB.mkt.real/20));
-  if(tc)lp.push(100*clamp((tc.p/tc.s50-1)/.05));
+  if(DB.mkt&&DB.mkt.cot!=null)lp.push(100*clamp(DB.mkt.cot/25000));
   const week=lp.length?lp.reduce((a,b)=>a+b,0)/lp.length:null;
-  return {score:Math.max(-100,Math.min(100,score)),news,mk,tk,tc,tod,car,byCat,A,week,W};
+  return {score:Math.max(-100,Math.min(100,score)),news,mk,tod,car,byCat,A,week,W};
 }
 
 /* ================= دریافت داده ================= */
@@ -353,7 +343,9 @@ const FEEDS=[
  ['تعرفه و تحریم',G('tariffs OR sanctions OR trade war')],
  ['بانک‌های مرکزی',G('central bank gold buying OR gold ETF')],
  ['FXStreet','https://www.fxstreet.com/rss/news'],
- ['Investing','https://www.investing.com/rss/news_11.rss']
+ ['Investing','https://www.investing.com/rss/news_11.rss'],
+ ['Mining.com طلا','https://www.mining.com/commodity/gold/feed/'],
+ ['Kitco',G('Kitco gold')]
 ];
 const PROX=[
  u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u),
@@ -416,7 +408,7 @@ async function fetchMarket(){
   if(dx.status==='fulfilled'&&dx.value.prev){m.dxyL=dx.value.last;m.dxy=(dx.value.last/dx.value.prev-1)*100}
   if(tn.status==='fulfilled'&&tn.value.prev){m.tnxL=tn.value.last;m.tnx=(tn.value.last-tn.value.prev)*100}
   if(gc.status==='fulfilled'){
-    const g=gc.value;m.gold=g.last;DB.gc=g.bars.map(b=>b[1]);if(g.last)DB.gc[DB.gc.length-1]=g.last;if(g.prev)m.goldCh=(g.last/g.prev-1)*100;
+    const g=gc.value;m.gold=g.last;if(g.prev)m.goldCh=(g.last/g.prev-1)*100;
     const ret={};for(let i=1;i<g.bars.length;i++)ret[dayKey(g.bars[i][0]+12*36e5)]=g.bars[i][1]/g.bars[i-1][1]-1;
     DB.ret=ret;
   }
@@ -468,8 +460,10 @@ async function refresh(){
 }
 function snap(){
   const k=dayKey(Date.now()),r=compute(),s=Math.round(r.score),o=v=>v==null?null:Math.round(v);
-  DB.hist[k]=s;
-  if(DB.open[k]==null){DB.open[k]=s;DB.comp=DB.comp||{};DB.comp[k]={n:r.A?o(r.news):null,m:o(r.mk),t:o(r.tk),w:o(r.week)}}
+  DB.hist[k]=s;DB.comp=DB.comp||{};
+  // امتیاز «پیش از باز شدن بازار لندن» برای سنجش صادقانهٔ دقت ثبت می‌شود
+  const hr=new Date().getHours();
+  if(DB.open[k]==null||(hr<11&&!(DB.comp[k]&&DB.comp[k].h<11))){DB.open[k]=s;DB.comp[k]={s,n:r.A?o(r.news):null,m:o(r.mk),w:o(r.week),h:hr}}
 }
 
 /* ================= نمایش ================= */
@@ -480,14 +474,7 @@ const ago=ts=>{const h=(Date.now()-ts)/36e5;return h<1?Math.max(1,Math.round(h*6
 const setv=(id,v,txt)=>{const e=document.getElementById(id);e.textContent=txt;e.className=v==null?'flat':cls(v)};
 let filter='all';
 
-function accuracy(){
-  if(!DB.ret)return null;let n=0,h=0;
-  for(const [k,s] of Object.entries(DB.open)){
-    if(Math.abs(s)<15||DB.ret[k]==null||k===dayKey(Date.now()))continue;
-    n++;if(Math.sign(s)===Math.sign(DB.ret[k]))h++;
-  }
-  return {n,h};
-}
+const accuracy=()=>hitRate('s');
 
 function render(){
   const r=compute(),s=r.score;
@@ -500,15 +487,14 @@ function render(){
   document.getElementById('str').textContent=Math.round(Math.abs(s)).toLocaleString('fa-IR')+'٪';
   setv('nws',r.news,fa(Math.round(r.news),1));
   setv('mkt',r.mk,r.mk==null?'—':fa(Math.round(r.mk),1));
-  setv('tec',r.tk,r.tk==null?'—':fa(Math.round(r.tk),1));
   setv('wk',r.week,r.week==null?'—':(r.week>=15?'صعودی ':r.week<=-15?'نزولی ':'خنثی ')+fa(Math.round(r.week),1));
   setv('tod',r.tod,fa(Math.round(r.tod),1));setv('car',r.car,fa(Math.round(r.car),1));
   const ac=accuracy();
   document.getElementById('acc').textContent=ac&&ac.n>=5?Math.round(ac.h/ac.n*100).toLocaleString('fa-IR')+'٪':'—';
-  document.getElementById('accTxt').textContent=ac&&ac.n?('دقت واقعی ثبت‌شده: در '+ac.n.toLocaleString('fa-IR')+' روزی که جهت مشخص بود، '+ac.h.toLocaleString('fa-IR')+' بار جهت قیمت طلا درست تشخیص داده شد. (معیار: اولین امتیاز ثبت‌شده هر روز در برابر تغییر قیمت همان روز)'):'دقت واقعی اپ پس از چند روز استفاده اینجا محاسبه می‌شود.';
+  document.getElementById('accTxt').textContent=ac&&ac.n?('دقت واقعی ثبت‌شده: در '+ac.n.toLocaleString('fa-IR')+' روزی که جهت مشخص بود، '+ac.h.toLocaleString('fa-IR')+' بار جهت قیمت طلا درست تشخیص داده شد. (معیار: امتیاز ثبت‌شده پیش از ساعت ۱۱ صبح در برابر تغییر قیمت همان روز)'):'برای سنجش دقت واقعی، اپ را هر روز قبل از ساعت ۱۱ صبح (پیش از باز شدن بازار لندن) یک بار باز کنید.';
   const hr=k=>{const x=hitRate(k);return x&&x.n?Math.round(x.h/x.n*100).toLocaleString('fa-IR')+'٪ در '+x.n.toLocaleString('fa-IR')+' روز':'هنوز کافی نیست'};
   const pc=v=>Math.round(v*100).toLocaleString('fa-IR')+'٪';
-  document.getElementById('accTxt').textContent+=' — سهم فعلی اجزا در امتیاز: اخبار '+pc(r.W.n)+'، بازار '+pc(r.W.m)+'، تکنیکال '+pc(r.W.t)+'. دقت هر جزء: اخبار '+hr('n')+'، بازار '+hr('m')+'، تکنیکال '+hr('t')+'. (پس از ۱۰ روز، سهم هر جزء خودکار بر اساس دقتش تنظیم می‌شود)';
+  document.getElementById('accTxt').textContent+=' — سهم فعلی اجزا در امتیاز: اخبار '+pc(r.W.n)+'، بازار '+pc(r.W.m)+'. دقت هر جزء: اخبار '+hr('n')+'، بازار '+hr('m')+'. (پس از ۱۰ روز، سهم هر جزء خودکار بر اساس دقتش تنظیم می‌شود)';
   document.getElementById('upd').textContent=DB.last?'آخرین بروزرسانی: '+ago(DB.last):'';
   const mk=DB.mkt||{};
   document.getElementById('price').innerHTML='قیمت اونس: <span dir="ltr">'+esc(mk.gold?'$'+mk.gold.toLocaleString('en-US',{maximumFractionDigits:1})+(mk.goldCh!=null?' ('+(mk.goldCh>0?'+':'')+mk.goldCh.toFixed(2)+'%)':''):'—')+'</span>';
@@ -522,8 +508,6 @@ function render(){
     +row('شاخص ترس بازار (VIX) — تغییر روزانه',mk.vixL?.toFixed(1),mk.vix,'%',0)
     +(mk.cotNet!=null?'<div class="kv"><span>خالص خرید سفته‌بازان (COT هفتگی)</span><span class="num">'+mk.cotNet.toLocaleString('en-US')+' <b class="'+cls(mk.cot)+'">'+(mk.cot>0?'+':'')+mk.cot.toLocaleString('en-US')+'</b></span></div>':'')
     +row('طلا (قرارداد آتی) — تغییر روزانه',mk.gold?.toFixed(1),mk.goldCh,'%',0)
-    +(r.tc?'<div class="kv"><span>RSI(14) · میانگین ۲۰ روزه · ۵۰ روزه</span><span class="num">'+r.tc.rsi.toFixed(0)+' · '+r.tc.s20.toFixed(0)+' · '+r.tc.s50.toFixed(0)+'</span></div>'
-      +'<div class="kv"><span>امتیاز تکنیکال (روند + مومنتوم + اشباع)</span><b class="num '+cls(r.tk)+'">'+fa(Math.round(r.tk),1)+'</b></div>':'')
     +'<div class="kv"><span>جمع فشار بازار روی طلا</span><b class="num '+(r.mk==null?'flat':cls(r.mk))+'">'+(r.mk==null?'—':fa(Math.round(r.mk),1))+'</b></div>'
     :'هنوز دریافت نشده است.';
 
@@ -533,7 +517,9 @@ function render(){
   document.getElementById('cal').innerHTML=ev.length?ev.map(e=>'<div class="kv"><span class="en" style="display:inline">'+esc(e.title)+'</span><span class="muted">'+new Date(e.ts).toLocaleString('fa-IR',{weekday:'short',hour:'2-digit',minute:'2-digit'})+(e.a?' · واقعی '+esc(e.a):'')+(e.f?' · پیش‌بینی '+esc(e.f):'')+(e.p?' · قبلی '+esc(e.p):'')+'</span></div>').join('')
     :(DB.cal?'رویداد پراهمیتی در این بازه نیست.':'هنوز دریافت نشده است.');
   const soon=ev.filter(e=>e.ts>now&&e.ts<now+12*36e5);
-  document.getElementById('evWarn').innerHTML=soon.length?'<div class="warn">⚠ رویداد پرریسک در ۱۲ ساعت آینده: <span dir="ltr">'+esc(soon.map(e=>e.title).join('، '))+'</span>. ممکن است جهت بازار ناگهان عوض شود؛ به امتیاز با احتیاط نگاه کنید.</div>':'';
+  const wd=new Date().getDay();
+  const wkTxt=(wd===6||wd===5&&new Date().getHours()>=23||wd===0)?'<div class="warn">بازار جهانی طلا آخر هفته تعطیل است؛ امتیاز فعلی دید شما برای اولین روز معاملاتی بعدی است.</div>':'';
+  document.getElementById('evWarn').innerHTML=wkTxt+(soon.length?'<div class="warn">⚠ رویداد پرریسک در ۱۲ ساعت آینده: <span dir="ltr">'+esc(soon.map(e=>e.title).join('، '))+'</span>. ممکن است جهت بازار ناگهان عوض شود؛ به امتیاز با احتیاط نگاه کنید.</div>':'');
 
   // عوامل
   const cats=Object.entries(r.byCat).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));
